@@ -1,5 +1,8 @@
 name: Build APK
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    paths: ['Kaonga.zip']
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -9,6 +12,7 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
-      - run: gradle assembleRelease
+      - run: unzip -o -q Kaonga.zip
+      - run: gradle -p Kaonga assembleRelease
       - uses: actions/upload-artifact@v4
-        with: { name: apk, path: app/build/outputs/apk/release/app-release.apk }
+        with: { name: apk, path: Kaonga/app/build/outputs/apk/release/app-release.apk }
