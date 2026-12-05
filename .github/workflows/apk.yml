@@ -13,6 +13,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
       - run: unzip -o -q Kaonga.zip
-      - run: gradle -p Kaonga assembleRelease
+      - name: Lay khoa ky
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || { echo "Thieu secret KEYSTORE_BASE64"; exit 1; }
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/kaonga.p12"
+      - name: Build
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/kaonga.p12
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: gradle -p Kaonga assembleRelease
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: Kaonga/app/build/outputs/apk/release/app-release.apk }
