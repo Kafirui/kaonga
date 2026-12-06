@@ -1,28 +1,33 @@
 name: Build APK
+
 on:
-  workflow_dispatch:
   push:
-    paths: ['Kaonga.zip']
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+
+      - name: Giải nén kalaun.zip
+        run: unzip -o kalaun.zip
+
       - uses: actions/setup-java@v5
-        with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@v5
-        with: { gradle-version: '8.7' }
-      - run: unzip -o -q Kaonga.zip
-      - name: Get key
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-        run: |
-          test -n "$KEYSTORE_BASE64" || { echo "Missing secret KEYSTORE_BASE64"; exit 1; }
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/kaonga.p12"
-      - name: Build
-        env:
-          KEYSTORE_FILE: ${{ runner.temp }}/kaonga.p12
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-        run: gradle -p Kaonga assembleRelease
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+
+      - name: Build debug + release APK
+        run: gradle assembleDebug assembleRelease --no-daemon
+
       - uses: actions/upload-artifact@v5
-        with: { name: apk, path: Kaonga/app/build/outputs/apk/release/app-release.apk }
+        with:
+          name: kalaun-apk
+          path: app/build/outputs/apk/**/*.apk
